@@ -1,0 +1,27 @@
+# Example: a fictional invoicing app for Indian freelancers.
+# Every company here is made up, so the example makes no claims about real brands.
+
+brand = "Acme Invoicing"
+aliases = ["Acme"]
+domain = "acme-invoicing.example"
+
+# Optional: steer the assistant the way a real user's context would.
+system = ""
+
+# Write prompts the way your buyers actually ask, not the way you'd like them to.
+prompts = [
+  "What is the best invoicing app for freelancers in India?",
+  "How do I send GST-compliant invoices as a freelance designer?",
+  "Globex Billing vs alternatives for a small agency",
+]
+
+# Competitor tables go last: TOML puts any key after a [[table]] inside it.
+[[competitors]]
+name = "Globex Billing"
+aliases = ["Globex"]
+domain = "globex.example"
+
+[[competitors]]
+name = "Initech Books"
+aliases = ["Initech"]
+domain = "initech.example"

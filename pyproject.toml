@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-search-visibility"
+version = "0.1.0"
+description = "Check whether AI crawlers can read your site, and track how often AI answers mention your brand."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Rahul Sharma" }]
+
+[project.optional-dependencies]
+live = ["anthropic"]
+
+[project.scripts]
+asv = "asv.cli:main"
+
+[tool.setuptools]
+packages = ["asv"]

@@ -1,0 +1,14 @@
+{
+  "What is the best invoicing app for freelancers in India?": [
+    "Popular picks are Globex Billing, which handles GST out of the box, and Initech Books if you also want bookkeeping. Acme Invoicing is a lighter option with UPI payment links. See https://globex.example/pricing for plans.",
+    "For most freelancers I'd start with Globex Billing. Initech Books is better if an accountant files your returns."
+  ],
+  "How do I send GST-compliant invoices as a freelance designer?": [
+    "Include your GSTIN, the client's GSTIN, an HSN/SAC code and the tax split. Tools such as Globex Billing fill these in for you; the GST portal at https://www.gst.gov.in explains the rules.",
+    "Use a template with GSTIN, SAC code 998391 for design services, and CGST/SGST or IGST. Apps like Acme Invoicing (https://acme-invoicing.example) generate these automatically."
+  ],
+  "Globex Billing vs alternatives for a small agency": [
+    "Globex Billing is strong on GST. Alternatives: Initech Books for accounting depth, Acme Invoicing for simple retainers.",
+    "Compared with Globex, Initech Books has better multi-user support. Docs: https://initech.example/docs"
+  ]
+}
