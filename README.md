@@ -4,7 +4,7 @@
 
 Buyers now ask ChatGPT, Claude and Perplexity *"what's the best tool for X?"* before they ever reach Google. This is a small command-line tool that answers the two questions a marketer should ask about that:
 
-1. **Can AI assistants even read my site?** `asv audit` checks robots.txt against 21 AI crawlers, looks for schema.org data and `llms.txt`, and warns when your page is empty without JavaScript.
+1. **Can AI assistants even read my site?** `asv audit` checks robots.txt against 21 AI crawlers, catches `noindex`/`nosnippet` tags and headers that keep a page out of AI answers, looks for schema.org data and `llms.txt`, and warns when your page is empty without JavaScript.
 2. **When buyers ask, do I come up?** `asv track` puts your buyers' real questions to an AI model, then measures how often you're mentioned, in what position, how often your site is cited, and your share of voice against competitors, week on week.
 
 Python 3.11+, no dependencies for the audit. Built by [Rahul Sharma](https://github.com/rahulsharmamat), a marketer who builds with Claude.
@@ -48,6 +48,17 @@ The crawlers are grouped by what blocking them costs you:
 | AI search indexing | OAI-SearchBot, Claude-SearchBot, PerplexityBot | That assistant can't cite you. Almost always a mistake. |
 | User-triggered fetch | ChatGPT-User, Claude-User, Perplexity-User | Pasting your link into an assistant may fail. |
 | Model training | GPTBot, ClaudeBot, Google-Extended, CCBot | You opt out of training data. A fair choice, and you stay citable. |
+
+robots.txt only decides whether a crawler may *fetch* the page. Robots meta tags and `X-Robots-Tag` headers decide whether the page may be *shown and quoted*, so the audit reads those too (`robots`, `googlebot` and `bingbot`, with or without an agent prefix in the header):
+
+| Directive | Level | What it costs |
+|---|---|---|
+| `noindex`, `none` | FIX | Out of the Google and Bing index, so AI Overviews, AI Mode and Copilot can't cite the page. |
+| `nosnippet`, `max-snippet:0` | CHECK | No text may be quoted. [Google applies this to AI Overviews and AI Mode](https://developers.google.com/search/docs/appearance/ai-features). |
+| `noarchive` (Bing) | CHECK | [Bing leaves the page out of Copilot answers](https://blogs.bing.com/webmaster/september-2023/Announcing-new-options-for-webmasters-to-control-usage-of-their-content-in-Bing-Chat). Google ignores it. |
+| `nocache` (Bing) | CHECK | Copilot may show only the URL, title and snippet. |
+
+A `noindex` left over from a staging site is easy to miss, because the page looks perfectly normal in a browser.
 
 The exit code is 1 when there's a `FIX`, so you can run it in CI after a site deploy. Add `--json` for machine-readable output.
 
@@ -111,7 +122,7 @@ The "never came up" list is the useful part: it's your content brief for next we
 
 - `asv/robots.py` is a small [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309) robots.txt evaluator. Python's built-in parser matches user agents by substring, so a rule for `Applebot` would wrongly decide for `Applebot-Extended`. AI crawler names overlap like that a lot.
 - `asv/crawlers.py` is the crawler list, from [Search Engine Journal's AI crawler list](https://www.searchenginejournal.com/ai-crawler-user-agents-list/558130/) (updated 29 Nov 2026). Crawler names change, so check it every few months.
-- `asv/audit.py` fetches robots.txt, llms.txt and the page with the standard library, and reads JSON-LD and visible text with `html.parser`.
+- `asv/audit.py` fetches robots.txt, llms.txt and the page with the standard library, and reads JSON-LD, robots meta tags and visible text with `html.parser`, plus the page's `X-Robots-Tag` headers.
 - `asv/track.py` matches brands with word-boundary regexes, ranks them by first mention, and extracts cited domains from links and bare domain names.
 
 ## Honest limits
@@ -127,7 +138,7 @@ The "never came up" list is the useful part: it's your content brief for next we
 python -m unittest discover -s tests -v
 ```
 
-25 tests cover the robots.txt rules, the page checks, the mention maths and the README example. They run on every push.
+30 tests cover the robots.txt rules, the page checks, robots meta and header directives, the mention maths and the README example. They run on every push.
 
 ## Licence
 

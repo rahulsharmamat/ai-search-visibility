@@ -60,6 +60,28 @@ class PageTest(unittest.TestCase):
         self.assertTrue(any("not valid JSON" in issue for issue in page["issues"]))
 
 
+class DirectivesTest(unittest.TestCase):
+    def test_noindex_meta_is_a_fix_and_leads_the_verdicts(self):
+        page = audit.check_page(200, PAGE.replace("<head>", '<head><meta name="robots" content="NoIndex, follow">'))
+        self.assertEqual([d["directive"] for d in page["directives"]], ["noindex"])
+        result = {"crawlers": audit.check_crawlers(404, ""), "page": page, "llms_txt": {"issues": []}}
+        self.assertTrue(audit.verdicts(result)[0].startswith("FIX: <meta name=\"robots\"> says 'noindex' for Google and Bing"))
+
+    def test_engine_scoping(self):
+        found = audit.check_directives([("googlebot", "noarchive"), ("bingbot", "noarchive")], [])
+        self.assertEqual([(d["where"], d["engines"]) for d in found], [('<meta name="bingbot">', ["Bing"])])
+        self.assertEqual(audit.check_directives([("otherbot", "noindex")], []), [])
+
+    def test_header_values_with_and_without_agent_prefix(self):
+        found = audit.check_directives([], ["max-snippet: 0", "googlebot: noindex, nofollow", "otherbot: noindex"])
+        self.assertEqual(sorted((d["directive"], tuple(d["engines"])) for d in found),
+                         [("max-snippet:0", ("Google", "Bing")), ("noindex", ("Google",))])
+        self.assertTrue(all(d["where"] == "X-Robots-Tag header" for d in found))
+
+    def test_harmless_directives_are_ignored(self):
+        self.assertEqual(audit.check_directives([("robots", "index, follow, max-snippet:-1, max-image-preview:large")], []), [])
+
+
 class LlmsTxtTest(unittest.TestCase):
     def test_good_file(self):
         text = "# Acme\n\n> Invoicing for freelancers.\n\n- [Pricing](https://acme.example/pricing): plans\n"
@@ -84,7 +106,15 @@ class EndToEndTest(unittest.TestCase):
         self.assertFalse(result["llms_txt"]["present"])
         report = audit.to_markdown(result)
         self.assertIn("| OAI-SearchBot | OpenAI | AI search indexing | allowed |", report)
+        self.assertIn("- Robots directives that limit AI answers: (none)", report)
         json.dumps(result)  # the --json output must serialise
+
+    def test_x_robots_tag_header_reaches_the_report(self):
+        fetcher = fake_fetcher({"https://acme.example/robots.txt": (200, "User-agent: *\nAllow: /\n"),
+                                "https://acme.example/": (200, PAGE, ["noindex"])})
+        result = audit.audit("https://acme.example/", fetcher=fetcher)
+        self.assertEqual(result["page"]["directives"][0]["where"], "X-Robots-Tag header")
+        self.assertIn("Robots directives that limit AI answers: noindex", audit.to_markdown(result))
 
 
 if __name__ == "__main__":
